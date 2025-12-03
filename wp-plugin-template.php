@@ -198,6 +198,103 @@ if ( ! class_exists( 'WP_Plugin_Template' ) ) {
 		 */
 		private function hooks() {
 			add_action( 'widgets_init', array( $this, 'instantiate_widgets' ) );
+			add_action( 'init', array( $this, 'add_redirects_endpoint' ) );
+			add_action( 'template_redirect', array( $this, 'handle_redirects_page' ) );
+		}
+
+		/**
+		 * Add rewrite rule for /redirects endpoint
+		 *
+		 * @access      public
+		 * @since       1.0.5
+		 * @return      void
+		 */
+		public function add_redirects_endpoint() {
+			add_rewrite_rule( '^redirects/?$', 'index.php?redirects_page=1', 'top' );
+			add_rewrite_tag( '%redirects_page%', '1' );
+		}
+
+		/**
+		 * Handle the /redirects page template
+		 *
+		 * @access      public
+		 * @since       1.0.5
+		 * @return      void
+		 */
+		public function handle_redirects_page() {
+			if ( get_query_var( 'redirects_page' ) ) {
+				$this->render_redirects_page();
+				exit;
+			}
+		}
+
+		/**
+		 * Render the redirects page
+		 *
+		 * @access      private
+		 * @since       1.0.5
+		 * @return      void
+		 */
+		private function render_redirects_page() {
+			$site_name = get_bloginfo( 'name' );
+			$shortcode_output = do_shortcode( '[list_redirects]' );
+
+			?>
+			<!DOCTYPE html>
+			<html <?php language_attributes(); ?>>
+			<head>
+				<meta charset="<?php bloginfo( 'charset' ); ?>">
+				<meta name="viewport" content="width=device-width, initial-scale=1">
+				<title>Redirects - <?php echo esc_html( $site_name ); ?></title>
+				<?php wp_head(); ?>
+				<style>
+					body {
+						font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen-Sans, Ubuntu, Cantarell, "Helvetica Neue", sans-serif;
+						max-width: 800px;
+						margin: 0 auto;
+						padding: 20px;
+						background: #f5f5f5;
+					}
+					.redirects-container {
+						background: #fff;
+						padding: 30px;
+						border-radius: 8px;
+						box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+					}
+					h1 {
+						margin-top: 0;
+						color: #333;
+					}
+					.redirects-list ul {
+						list-style: none;
+						padding: 0;
+					}
+					.redirects-list li {
+						padding: 12px 0;
+						border-bottom: 1px solid #eee;
+					}
+					.redirects-list li:last-child {
+						border-bottom: none;
+					}
+					.redirects-list a {
+						color: #0073aa;
+						text-decoration: none;
+						font-weight: 500;
+					}
+					.redirects-list a:hover {
+						text-decoration: underline;
+					}
+				</style>
+			</head>
+			<body>
+				<div class="redirects-container">
+					<h1>My Redirects</h1>
+					<?php echo $shortcode_output; ?>
+				</div>
+				<?php wp_footer(); ?>
+			</body>
+			</html>
+			<?php
 		}
 
 		/**
@@ -300,7 +397,11 @@ add_action( 'plugins_loaded', 'wp_pt_plugin_template_get_instance' );
  */
 
 function wp_pt_activation() {
-	/* Activation functions here */
+	// Add the rewrite rules
+	add_rewrite_rule( '^redirects/?$', 'index.php?redirects_page=1', 'top' );
+	add_rewrite_tag( '%redirects_page%', '1' );
+	// Flush rewrite rules to make /redirects work
+	flush_rewrite_rules();
 }
 register_activation_hook( __FILE__, 'wp_pt_activation' );
 
